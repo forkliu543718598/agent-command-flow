@@ -1,1 +1,1 @@
-{"name":"agent-conductor-local","version":"1.0.0","private":true,"scripts":{"start":"node agent.mjs","test":"node test.mjs"},"engines":{"node":">=22"}}
+{"name":"agent-command-flow-local","version":"1.0.0","private":true,"scripts":{"start":"node agent.mjs","test":"node test.mjs"},"engines":{"node":">=22"}}

@@ -1,10 +1,10 @@
-# Agent Conductor · Agent 指挥台
+# Agent Command Flow · Agent 指挥台
 
 **你给出目标，一位决策者组织 1–12 位执行者并行工作，再对照目标复核，交付一份能追溯到每份原始回答的报告。**
 
 适合用来评审方案、拆分写作、比较不同选择，或让多个模型从不同角度检查同一份材料。你可以自己分工，也可以只写一句目标。是否在派发前和交付前停下来，由你另外决定。
 
-[下载 ZIP](https://github.com/forkliu543718598/agent-conductor/archive/refs/heads/main.zip) · [查看高清流程图](workflow.png) · [模型配置示例](agents.example.json)
+[下载 ZIP](https://github.com/forkliu543718598/agent-command-flow/archive/refs/heads/main.zip) · [查看高清流程图](workflow.png) · [模型配置示例](agents.example.json)
 
 ![从用户下达目标，到决策者编排、并行派发、回收结果、复核返工的完整流程](workflow.png)
 
@@ -15,8 +15,8 @@
 准备 Node.js 22 或更新版本。下载 ZIP 并解压，在含有 package.json 的目录运行 `node agent.mjs`。也可以用 Git 获取项目。
 
 ```bash
-git clone https://github.com/forkliu543718598/agent-conductor.git
-cd agent-conductor
+git clone https://github.com/forkliu543718598/agent-command-flow.git
+cd agent-command-flow
 npm start
 ```
 

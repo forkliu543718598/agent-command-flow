@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agent Conductor · 指挥台</title>
+<title>Agent Command Flow · Agent 指挥台</title>
 <style>[hidden]{display:none!important}
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#192849;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
 main{max-width:1160px;margin:auto;padding:32px 4%}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}
@@ -12,7 +12,7 @@ article{padding:14px;border-left:4px solid #689f90;background:#f3f9f8;margin:10p
 #status{color:#4142a5;font-weight:700}#error{color:#b23c24}.report{background:#f2f1ff;padding:15px;border-radius:10px}button:disabled{opacity:.5}
 </style>
 <main>
-<header><h1>Agent Conductor · 指挥台</h1><a href="/workflow.png" target="_blank">协作流程图 ↗</a></header>
+<header><h1>Agent Command Flow · Agent 指挥台</h1><a href="/workflow.png" target="_blank">协作流程图 ↗</a></header>
 <section><h2>发起任务</h2>
 <textarea id="goal" rows="3" aria-label="目标">策划一次周六团队活动，人均预算 50 元，准备雨天备选方案。</textarea>
 <div class="row"><label>决策者<select id="leader"></select></label><label>分工方式<select id="manual"><option value="">决策者自主编排</option><option value="1">我指定执行者</option></select></label><label>审批方式<select id="review"><option value="1">人工审核</option><option value="">自动推进</option></select></label></div>
