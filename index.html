@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Conductor · 指挥台</title>
+<style>[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#192849;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1160px;margin:auto;padding:32px 4%}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}
+h1{font-size:28px;letter-spacing:-1px}h2{font-size:17px;margin:0 0 14px}section{background:white;border:1px solid #dfe5f0;border-radius:16px;padding:22px;margin:15px 0}
+.row{margin:12px 0}.row label,.row input{flex:1;min-width:150px}label{display:grid;gap:6px;color:#576786;font-size:13px}
+button,select,input,textarea,a{font:inherit;border-radius:8px;border:1px solid #d7dfee;padding:9px 12px;color:#294477;background:white;max-width:100%;text-decoration:none}
+button,select{cursor:pointer}button:hover,a:hover{border-color:#5361bd}.primary{background:#3949b7;color:white}textarea{width:100%;resize:vertical}small{color:#687b9a}
+nav{margin-top:20px}nav select{flex:1;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0}summary{cursor:pointer;color:#4055a3}
+article{padding:14px;border-left:4px solid #689f90;background:#f3f9f8;margin:10px 0;border-radius:6px}
+#status{color:#4142a5;font-weight:700}#error{color:#b23c24}.report{background:#f2f1ff;padding:15px;border-radius:10px}button:disabled{opacity:.5}
+</style>
+<main>
+<header><h1>Agent Conductor · 指挥台</h1><a href="/workflow.png" target="_blank">协作流程图 ↗</a></header>
+<section><h2>发起任务</h2>
+<textarea id="goal" rows="3" aria-label="目标">策划一次周六团队活动，人均预算 50 元，准备雨天备选方案。</textarea>
+<div class="row"><label>决策者<select id="leader"></select></label><label>分工方式<select id="manual"><option value="">决策者自主编排</option><option value="1">我指定执行者</option></select></label><label>审批方式<select id="review"><option value="1">人工审核</option><option value="">自动推进</option></select></label></div>
+<div id="design" hidden><div id="team"></div><button id="add">＋ 添加执行者</button></div>
+<div class="row"><button id="create" class="primary">发起任务</button><small id="hint"></small></div>
+</section>
+<nav><strong>任务记录</strong><select id="jobs" aria-label="任务记录"></select><span id="status"></span></nav>
+<p id="error" role="alert"></p>
+<section id="detail" hidden>
+<h2 id="heading"></h2><small id="meta"></small>
+<div id="results"></div><pre id="report" class="report"></pre>
+<div id="edit"><h2>调整本轮分工</h2><div id="assign"></div><div class="row"><button id="more">＋ 执行者</button><button id="approve" class="primary">批准并派发</button><button id="plan">交决策者重排</button><button id="accept">验收完成</button></div></div>
+<div class="row" id="controls"><input id="note" placeholder="补充要求，例如优先考虑室内活动"><button id="feedback">发送反馈</button><button id="stop">停止</button></div>
+<details><summary>调度记录与反馈</summary><pre id="log"></pre></details>
+<details><summary>历史轮次</summary><pre id="history"></pre></details>
+</section></main>
+<script>
+const el=id=>document.getElementById(id)
+let agents=[],job,selected='',revision='',posting=false,seq=0
+function options(select,list){
+ select.replaceChildren(...list.map(name=>new Option(name,name)))
+}
+function available(){return el('leader').selectedIndex===0?agents.slice(0,1):agents.slice(1)}
+function row(id,list,value={}){
+ const parent=el(id)
+ if(parent.children.length>=12)return
+ const div=document.createElement('div')
+ div.className='row'
+ const select=document.createElement('select'),input=document.createElement('input'),remove=document.createElement('button')
+ options(select,list)
+ if(value.agent)select.value=value.agent
+ input.placeholder='职责和交付要求';input.value=value.task||''
+ remove.textContent='移除';remove.onclick=()=>div.remove()
+ div.append(select,input,remove);parent.append(div)
+}
+function rows(id){
+ return [...el(id).children].map(x=>({agent:x.children[0].value,task:x.children[1].value}))
+}
+function setup(){
+ el('team').replaceChildren()
+ for(const task of ['提出活动安排','检查费用与天气风险'])row('team',available(),{task})
+ el('hint').textContent=el('leader').selectedIndex===0?'离线演示使用固定回复。配置 agents.local.json 后重启即可使用真实模型。':'任务内容会发送给所选模型服务。'
+}
+function show(data){
+ if(!agents.length){agents=data.agents;options(el('leader'),agents);setup()}
+ if(!data.jobs.length){el('status').textContent='暂无任务';return}
+ job=data.jobs.find(j=>j.id===selected)||data.jobs[0]
+ selected=job.id
+ if(document.activeElement!==el('jobs')){
+ el('jobs').replaceChildren(...data.jobs.map(j=>new Option(j.goal.slice(0,42),j.id)))
+ el('jobs').value=job.id}
+ el('detail').hidden=false
+ el('heading').textContent=job.goal
+ el('status').textContent=job.status
+ el('meta').textContent=[job.leader,job.manual?'人工分工':'自主分工',job.review?'人工审核':'自动推进',job.rows.length+' 位执行者'].join('　/　')
+ const editable=['待审批','待验收','受阻'].includes(job.status)
+ el('edit').hidden=!editable
+ el('accept').hidden=job.status!=='待验收'
+ el('controls').hidden=['已完成','已停止'].includes(job.status)
+ const key=job.id+job.status+job.history.length+JSON.stringify(job.rows.map(r=>[r.task,r.agent]))
+ if(key!==revision){
+  el('assign').replaceChildren()
+  if(editable)job.rows.forEach(r=>row('assign',job.allowed,r))
+  revision=key
+ }
+ el('results').replaceChildren(...job.rows.map(r=>{
+  const a=document.createElement('article'),p=document.createElement('pre')
+  a.textContent=r.agent+' · '+r.state+' ｜ '+r.task;p.textContent=r.result||'';a.append(p);return a
+ }))
+ el('report').hidden=!job.report
+ el('report').textContent=job.report?'第 '+job.history.length+' 轮汇总 · '+job.report:''
+ el('log').textContent=job.log.join('\n')+'\n'+job.feedback.join('\n')
+ el('history').textContent=job.history.map((h,i)=>'第 '+(i+1)+' 轮\n'+h.rows.map(r=>r.agent+' · '+r.task+'\n'+r.result).join('\n')+'\n'+h.report).join('\n\n')
+}
+async function refresh(){
+ const n=++seq
+ try{const r=await fetch('/api',{cache:'no-store'});const data=await r.json();if(n===seq)show(data)}
+ catch{el('error').textContent='服务连接失败，正在重试'}
+}
+async function post(body){
+ if(posting)return
+ posting=true;seq++;el('error').textContent=''
+ try{
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const result=await res.json()
+ if(!res.ok)throw Error(result.error)
+ selected=result.id;if(body.action!=='note')revision=''
+ if(body.action==='note')el('note').value=''
+ await refresh()
+ }catch(e){el('error').textContent=e.message}finally{posting=false}
+}
+el('jobs').onchange=e=>{selected=e.target.value;refresh()}
+el('leader').onchange=setup
+el('manual').onchange=e=>el('design').hidden=!e.target.value
+el('add').onclick=()=>row('team',available())
+el('more').onclick=()=>row('assign',job.allowed)
+el('create').onclick=()=>post({goal:el('goal').value,leader:el('leader').value,manual:!!el('manual').value,review:!!el('review').value,rows:rows('team')})
+for(const action of ['approve','plan','accept','stop','feedback']){
+ el(action).onclick=()=>post({id:job.id,version:job.log.length,action:action==='feedback'?'note':action,rows:rows('assign'),note:el('note').value})
+}
+refresh();setInterval(()=>{if(!posting)refresh()},1500)
+</script></html>

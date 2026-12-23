@@ -1,0 +1,4 @@
+data/
+agents.local.json
+.env*
+node_modules/

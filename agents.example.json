@@ -1,0 +1,4 @@
+{
+  "规划模型": {"baseURL":"http://127.0.0.1:11434/v1","model":"your-local-model"},
+  "分析模型": {"baseURL":"https://example.org/v1","model":"your-model","keyEnv":"CONDUCTOR_API_KEY"}
+}
